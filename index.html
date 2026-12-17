@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>所得與房價負擔：誰被房價甩在後面</title>
+<meta name="description" content="以竹北市 30 個里的綜合所得中位數對照實價登錄房價，計算買下同一間中位數住宅大樓所需的約略年數，連結 SDG 10 減少不平等與 SDG 11 永續城市與社區。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f4; --paper:#ffffff; --ink:#131a26; --muted:#5b6675; --line:#d8dee6;
+  --pink:#dd1367; --pink-soft:#fde7f0; --orange:#f99d26; --orange-ink:#9a5b00; --orange-soft:#fff1de;
+  --teal:#0e7c7b; --teal-soft:#e0f2f1; --navy:#16233c; --navy-2:#1f3157;
+  --bar-track:#e6ebf0; --shadow:0 10px 30px rgba(19,26,38,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0d1219; --paper:#161e2a; --ink:#edf1f6; --muted:#a7b2c2; --line:#2a3547;
+    --pink:#ff5c9e; --pink-soft:#3a1626; --orange:#f99d26; --orange-ink:#ffb95e; --orange-soft:#38270f;
+    --teal:#3ec6c3; --teal-soft:#10302f; --navy:#0a1120; --navy-2:#14233f;
+    --bar-track:#243043; --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto} *{transition:none!important}}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  line-height:1.65; -webkit-font-smoothing:antialiased;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+h1,h2,h3{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif; line-height:1.25; margin:0}
+p{margin:0}
+button{font:inherit; cursor:pointer; min-height:40px}
+.wrap{max-width:1120px; margin:0 auto; padding:0 20px}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- hero ---------- */
+.hero{background:linear-gradient(160deg,var(--navy) 0%,var(--navy-2) 100%); color:#f2f5fa; padding:44px 0 40px}
+.sdg-row{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:22px}
+.sdg{display:inline-flex; align-items:center; gap:9px; padding:6px 14px 6px 7px; border:1px solid rgba(255,255,255,.28); border-radius:999px; font-size:14px; font-weight:700}
+.sdg b{display:inline-grid; place-items:center; width:30px; height:30px; border-radius:8px; color:#fff; font-size:16px}
+.sdg-10 b{background:var(--pink)} .sdg-11 b{background:var(--orange)}
+.hero h1{font-size:clamp(32px,6vw,56px); font-weight:900; letter-spacing:.01em; max-width:16em}
+.hero h1 .hl{color:#ffb95e}
+.hero .lede{margin-top:18px; max-width:44em; font-size:clamp(16px,2.4vw,19px); color:#cfd9e8}
+.hero-grid{display:grid; grid-template-columns:1.15fr .85fr; gap:36px; align-items:start}
+.versus{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.16); border-radius:16px; padding:22px}
+.versus h2{font-size:17px; font-family:"Noto Sans TC",sans-serif; font-weight:900; letter-spacing:.04em}
+.versus .house{color:#cfd9e8; font-size:14px; margin:4px 0 18px}
+.v-row{margin-bottom:18px}
+.v-head{display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:15px}
+.v-head .who{font-weight:700}
+.v-head .yrs{font-size:30px; font-weight:900; line-height:1.1}
+.v-head .yrs small{font-size:14px; font-weight:700}
+.v-bar{height:16px; border-radius:8px; background:rgba(255,255,255,.14); margin-top:6px; overflow:hidden}
+.v-fill{height:100%; border-radius:8px}
+.v-fill.low{background:var(--teal); width:19.1%}
+.v-fill.high{background:var(--pink); width:100%}
+.v-sub{font-size:13px; color:#aebdd2; margin-top:5px}
+.versus .foot{font-size:13px; color:#aebdd2; border-top:1px solid rgba(255,255,255,.16); padding-top:12px}
+.kpis{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:36px}
+.kpi{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); border-radius:14px; padding:16px 18px}
+.kpi .big{font-size:clamp(26px,4vw,36px); font-weight:900; line-height:1.15}
+.kpi .big small{font-size:15px; font-weight:700}
+.kpi .cap{font-size:13.5px; color:#c3d0e2; margin-top:4px}
+.kpi.pink .big{color:#ff7fb0} .kpi.orange .big{color:#ffb95e} .kpi.teal .big{color:#5fd6d3}
+
+/* ---------- sections ---------- */
+section{padding:52px 0 8px}
+.sec-head{max-width:46em; margin-bottom:26px}
+.sec-tag{display:inline-block; font-size:13px; font-weight:900; letter-spacing:.14em; color:var(--pink); margin-bottom:8px}
+.sec-head h2{font-size:clamp(25px,4.2vw,36px); font-weight:900}
+.sec-head p{color:var(--muted); margin-top:10px; font-size:16px}
+.panel{background:var(--paper); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow); padding:24px}
+.note{font-size:13.5px; color:var(--muted)}
+strong.pink{color:var(--pink)} strong.orange{color:var(--orange-ink)} strong.teal{color:var(--teal)}
+
+/* controls */
+.controls{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:18px}
+.controls .lbl{font-size:14px; font-weight:700; color:var(--muted); margin-right:2px}
+.chip{border:1.5px solid var(--line); background:var(--paper); color:var(--ink); border-radius:999px; padding:7px 16px; font-size:14.5px; font-weight:700; transition:background .15s,border-color .15s,color .15s}
+.chip:hover{border-color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--navy); border-color:var(--navy); color:#fff}
+@media (prefers-color-scheme: dark){.chip[aria-pressed="true"]{background:#e8eef7; border-color:#e8eef7; color:#131a26}}
+.chip .dot{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:1px}
+.dot.teal{background:var(--teal)} .dot.orange{background:var(--orange)} .dot.pink{background:var(--pink)}
+.controls .spacer{flex:1}
+
+/* village chart */
+.village-layout{display:grid; grid-template-columns:1.9fr 1fr; gap:26px; align-items:start}
+.v-rows{display:flex; flex-direction:column; gap:3px}
+.v-item{display:grid; grid-template-columns:58px 1fr 86px; align-items:center; gap:10px; width:100%;
+  background:none; border:1px solid transparent; border-radius:10px; padding:5px 8px; text-align:left; color:var(--ink)}
+.v-item:hover{background:var(--bar-track)}
+.v-item[aria-pressed="true"]{border-color:var(--ink); background:var(--bar-track)}
+.v-item .name{font-weight:700; font-size:15px; white-space:nowrap}
+.v-item .track{height:18px; background:var(--bar-track); border-radius:6px; overflow:hidden; position:relative}
+.v-item .fill{height:100%; border-radius:6px; transition:width .35s ease}
+.fill.g-low{background:var(--teal)} .fill.g-mid{background:var(--orange)} .fill.g-high{background:var(--pink)}
+.fill.g-unknown{width:100%; background:repeating-linear-gradient(45deg,var(--bar-track) 0 8px,var(--line) 8px 16px)}
+.v-item .val{font-size:14.5px; font-weight:900; text-align:right; white-space:nowrap}
+.v-item .val small{display:block; font-size:11.5px; font-weight:500; color:var(--muted); line-height:1.3}
+.axis-note{display:flex; justify-content:space-between; font-size:12px; color:var(--muted); padding:6px 8px 0 76px}
+.detail{position:sticky; top:16px; border:1.5px solid var(--line); border-radius:14px; padding:20px; background:var(--paper)}
+.detail .d-tag{font-size:12.5px; font-weight:900; letter-spacing:.12em; color:var(--muted)}
+.detail h3{font-size:28px; font-weight:900; margin:2px 0 4px}
+.detail .d-years{font-size:44px; font-weight:900; line-height:1.1}
+.detail .d-years small{font-size:16px}
+.detail dl{display:grid; grid-template-columns:auto 1fr; gap:5px 16px; margin:16px 0 0; font-size:14.5px}
+.detail dt{color:var(--muted)} .detail dd{margin:0; font-weight:700; text-align:right}
+.detail .d-note{margin-top:14px; font-size:13.5px; color:var(--muted); border-top:1px solid var(--line); padding-top:12px}
+.legend{display:flex; flex-wrap:wrap; gap:16px; font-size:13.5px; color:var(--muted); margin-top:16px}
+.legend span{display:inline-flex; align-items:center; gap:6px}
+
+/* calculator */
+.calc{margin-top:22px; display:grid; grid-template-columns:1fr 1fr; gap:26px; align-items:center}
+.calc h3{font-size:21px; font-weight:900}
+.calc p{color:var(--muted); font-size:15px; margin-top:6px}
+.calc-out{text-align:center; background:var(--orange-soft); border-radius:14px; padding:20px}
+.calc-out .income{font-size:15px; font-weight:700; color:var(--orange-ink)}
+.calc-out .years{font-size:52px; font-weight:900; line-height:1.1}
+.calc-out .years small{font-size:18px}
+.calc-out .cmp{font-size:14px; color:var(--muted)}
+input[type="range"]{width:100%; height:40px; accent-color:var(--pink); margin-top:10px}
+.range-ends{display:flex; justify-content:space-between; font-size:12.5px; color:var(--muted)}
+
+/* yearly chart */
+.year-layout{display:grid; grid-template-columns:1.9fr 1fr; gap:26px; align-items:start}
+.chart-box svg{width:100%; height:auto; display:block}
+.chart-box .grid-line{stroke:var(--line); stroke-width:1}
+.chart-box .axis-txt{fill:var(--muted); font-size:12px; font-family:"Noto Sans TC",sans-serif}
+.chart-box .line-path{fill:none; stroke:var(--pink); stroke-width:3; stroke-linejoin:round; stroke-linecap:round}
+.chart-box .line-dash{fill:none; stroke:var(--pink); stroke-width:3; stroke-dasharray:5 5; stroke-linecap:round}
+.chart-box .area-path{fill:var(--pink); opacity:.10}
+.chart-box .pt{fill:var(--paper); stroke:var(--pink); stroke-width:2.5; cursor:pointer}
+.chart-box .pt.sel{fill:var(--pink)}
+.chart-box .anno{fill:var(--ink); font-size:13px; font-weight:700; font-family:"Noto Sans TC",sans-serif}
+.year-readout{display:flex; flex-wrap:wrap; gap:8px 22px; margin-top:12px; font-size:15px}
+.year-readout b{font-size:19px}
+.side-stat{border-top:3px solid var(--orange); padding-top:14px; margin-bottom:20px}
+.side-stat .big{font-size:34px; font-weight:900; line-height:1.15}
+.side-stat p{color:var(--muted); font-size:14.5px; margin-top:4px}
+.side-stat.pink{border-top-color:var(--pink)}
+
+/* case + towns */
+.two-col{display:grid; grid-template-columns:1fr 1fr; gap:22px; align-items:start}
+.case-bars{margin:18px 0 6px}
+.case-row{margin-bottom:16px}
+.case-head{display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:15px}
+.case-head .yrs{font-size:26px; font-weight:900}
+.case-track{height:20px; background:var(--bar-track); border-radius:7px; overflow:hidden; margin-top:5px}
+.case-fill{height:100%; border-radius:7px}
+.town-rows{display:flex; flex-direction:column; gap:7px; margin-top:6px}
+.town-row{display:grid; grid-template-columns:118px 1fr 118px; align-items:center; gap:10px; font-size:14.5px}
+.town-row .tname{font-weight:700}
+.town-row .tname small{display:block; font-weight:500; color:var(--muted); font-size:12px}
+.town-track{height:20px; background:var(--bar-track); border-radius:7px; overflow:hidden}
+.town-fill{height:100%; background:var(--navy-2); border-radius:7px}
+@media (prefers-color-scheme: dark){.town-fill{background:#7d94bd}}
+.town-fill.hero-town{background:var(--pink)}
+.town-fill.thin{background:repeating-linear-gradient(45deg,var(--muted) 0 6px,transparent 6px 12px); opacity:.65}
+.town-row .tval{text-align:right; font-weight:900; white-space:nowrap}
+.town-row .tval small{display:block; font-weight:500; color:var(--muted); font-size:12px}
+
+/* conclusion / sdg */
+.verdict{background:linear-gradient(160deg,var(--navy),var(--navy-2)); color:#f2f5fa; border-radius:18px; padding:32px; margin-top:8px}
+.verdict h2{font-size:clamp(24px,4vw,34px); font-weight:900}
+.verdict p{color:#cfd9e8; margin-top:12px; max-width:48em}
+.verdict .names{display:flex; flex-wrap:wrap; gap:8px; margin-top:18px}
+.verdict .names span{border:1px solid rgba(255,255,255,.35); border-radius:999px; padding:5px 14px; font-size:14.5px; font-weight:700}
+.verdict .names span b{color:#ff7fb0}
+.sdg-cards{display:grid; grid-template-columns:1fr 1fr; gap:22px; margin-top:22px}
+.sdg-card{border-radius:18px; padding:26px; border:1px solid var(--line); background:var(--paper)}
+.sdg-card .badge{display:inline-grid; place-items:center; width:52px; height:52px; border-radius:12px; color:#fff; font-size:26px; font-weight:900; margin-bottom:14px}
+.sdg-card.c10 .badge{background:var(--pink)} .sdg-card.c11 .badge{background:var(--orange)}
+.sdg-card h3{font-size:22px; font-weight:900}
+.sdg-card p{color:var(--muted); margin-top:8px; font-size:15.5px}
+
+/* methods */
+.methods{padding-bottom:56px}
+.methods-grid{display:grid; grid-template-columns:1fr 1fr; gap:22px; align-items:start}
+.methods h3{font-size:20px; font-weight:900; margin-bottom:12px}
+.methods ul{margin:0; padding-left:1.25em; color:var(--muted); font-size:14.5px}
+.methods li{margin-bottom:7px}
+.methods li b{color:var(--ink)}
+details{margin-top:18px; border:1px solid var(--line); border-radius:12px; padding:6px 18px; background:var(--paper)}
+summary{cursor:pointer; font-weight:700; padding:10px 0; min-height:40px}
+.table-scroll{padding-bottom:12px}
+table{border-collapse:collapse; width:100%; font-size:14px}
+th,td{padding:7px 10px; border-bottom:1px solid var(--line); text-align:right}
+@media (max-width:520px){table{font-size:13px} th,td{padding:6px 5px}}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted); font-size:13px}
+footer{border-top:1px solid var(--line); padding:26px 0 40px; color:var(--muted); font-size:13.5px}
+
+@media (max-width:860px){
+  .hero-grid,.village-layout,.year-layout,.two-col,.sdg-cards,.methods-grid,.calc{grid-template-columns:1fr}
+  .kpis{grid-template-columns:1fr 1fr}
+  .detail{position:static; order:-1}
+  .panel{padding:18px}
+  .verdict{padding:24px}
+  section{padding-top:40px}
+}
+@media (max-width:520px){
+  .wrap{padding:0 14px}
+  .v-item{grid-template-columns:50px 1fr 72px; gap:7px; padding:5px 4px}
+  .v-item .name{font-size:14px}
+  .axis-note{padding-left:61px}
+  .town-row{grid-template-columns:92px 1fr 96px; gap:7px; font-size:13.5px}
+  .kpis{grid-template-columns:1fr 1fr; gap:10px}
+  .kpi{padding:13px 14px}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="sdg-row">
+      <span class="sdg sdg-10"><b>10</b>SDG 10 減少不平等</span>
+      <span class="sdg sdg-11"><b>11</b>SDG 11 永續城市與社區</span>
+    </div>
+    <div class="hero-grid">
+      <div>
+        <h1>所得與房價負擔：<span class="hl">誰被房價甩在後面</span></h1>
+        <p class="lede">竹北市是全台所得最高的城市之一，但「竹北人買得起竹北的房子嗎」要看住在哪個里。我們用村里別綜合所得中位數對照實價登錄房價，算出每個里的居民面對同一間竹北中位數住宅大樓，需要多少年的所得。</p>
+      </div>
+      <div class="versus" aria-label="東平里與崇義里負擔年數對照">
+        <h2>同一間房，兩個世界</h2>
+        <p class="house">2024 年竹北住宅大樓總價中位數 <b class="num">2,500 萬元</b>（2,212 件成交，含車位）</p>
+        <div class="v-row">
+          <div class="v-head"><span class="who">東平里（所得最高）</span><span class="yrs num">10.3<small> 年</small></span></div>
+          <div class="v-bar"><div class="v-fill low"></div></div>
+          <p class="v-sub num">所得中位數 242.9 萬元，大新竹 372 個里排第 3</p>
+        </div>
+        <div class="v-row">
+          <div class="v-head"><span class="who">崇義里（已知最低）</span><span class="yrs num">53.9<small> 年</small></span></div>
+          <div class="v-bar"><div class="v-fill high"></div></div>
+          <p class="v-sub num">所得中位數 46.4 萬元，大新竹排第 303</p>
+        </div>
+        <p class="foot">同一個城市，所得差距 <b class="num">5.23 倍</b>。最低的大義里確切所得未取得，實際差距比這更大。年數＝2,500 萬 ÷ 各里所得中位數，為約略指示值。</p>
+      </div>
+    </div>
+    <div class="kpis">
+      <div class="kpi pink"><div class="big num">17<small> / 30 里</small></div><p class="cap">過半的里，買中位數大樓要超過 30 年所得（57%）</p></div>
+      <div class="kpi orange"><div class="big num">34.7<small> 年</small></div><p class="cap">竹北代表值年數：里所得中位數的中位數 72.0 萬元換算</p></div>
+      <div class="kpi teal"><div class="big num">9<small> 里</small></div><p class="cap">只有 9 個里低於 20 年，另有 4 個里在 20–30 年</p></div>
+      <div class="kpi"><div class="big num">+158.7<small>%</small></div><p class="cap">竹北大樓總價中位數 2012→2024 年漲幅，966.5 萬 → 2,500 萬</p></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- 1 villages -->
+  <section id="villages">
+    <div class="sec-head">
+      <span class="sec-tag">發現一 · 同城不同命</span>
+      <h2>同一間 2,500 萬的房子，30 個里要存 10 年到 54 年</h2>
+      <p>每個里用同一個房價計算，差異純粹來自所得：這不是各里自己的房價，而是「所得差距面對同一房價」的負擔差異。點任一列看該里的所得、排名與居住人口推估。竹北的高所得是少數里的高所得，不是全市的——代表值 72.0 萬元換算下來要 <strong class="pink">34.7 年</strong>。</p>
+    </div>
+    <div class="panel">
+      <div class="controls" role="group" aria-label="依負擔年數篩選">
+        <span class="lbl">篩選</span>
+        <button class="chip" data-filter="all" aria-pressed="true">全部 31 里</button>
+        <button class="chip" data-filter="low" aria-pressed="false"><span class="dot teal"></span>&lt;20 年（9 里）</button>
+        <button class="chip" data-filter="mid" aria-pressed="false"><span class="dot orange"></span>20–30 年（4 里）</button>
+        <button class="chip" data-filter="high" aria-pressed="false"><span class="dot pink"></span>&gt;30 年（17 里）</button>
+        <span class="spacer"></span>
+        <button class="chip" id="sortBtn" aria-pressed="false">年數：低 → 高</button>
+      </div>
+      <div class="village-layout">
+        <div>
+          <div class="v-rows" id="villageRows"></div>
+          <div class="axis-note"><span>0 年</span><span>約略年數（2,500 萬 ÷ 所得中位數）</span><span>54 年</span></div>
+          <div class="legend">
+            <span><span class="dot teal"></span>&lt;20 年</span>
+            <span><span class="dot orange"></span>20–30 年</span>
+            <span><span class="dot pink"></span>&gt;30 年</span>
+            <span>斜紋＝所得未取得</span>
+          </div>
+        </div>
+        <aside class="detail" id="villageDetail" aria-live="polite"></aside>
+      </div>
+
+      <div class="calc">
+        <div>
+          <h3>換你算算看</h3>
+          <p>拉動滑桿，選一個年所得中位數，看看買下這間 2,500 萬元的中位數大樓要多少年，並對照它落在竹北 30 個里所得的什麼位置。</p>
+          <input type="range" id="incomeRange" min="30" max="350" step="1" value="72" aria-label="年所得中位數（萬元）">
+          <div class="range-ends num"><span>30 萬</span><span>350 萬</span></div>
+        </div>
+        <div class="calc-out">
+          <p class="income num" id="calcIncome">所得中位數 72 萬元（竹北代表值）</p>
+          <p class="years num"><span id="calcYears">34.7</span><small> 年</small></p>
+          <p class="cmp" id="calcCmp"></p>
+        </div>
+      </div>
+    </div>
+    <p class="note" style="margin-top:14px">所得為財政部財政資訊中心「綜合所得稅申報核定統計專冊」表165 村里別綜合所得中位數（112 年），經 City Atlas MCP 取得，資料日 2026-10-13；是申報戶中位數，不是家戶可支配所得，未申報、免稅戶不在內。房價為內政部地政司實價登錄 2024 年竹北住宅大樓成交總價中位數（含車位）。大義里所得未取得（竹北排名第 31、低於 46.4 萬元），年數只會高於崇義里的 53.9 年，不編數字。</p>
+  </section>
+
+  <!-- 2 yearly -->
+  <section id="trend">
+    <div class="sec-head">
+      <span class="sec-tag">發現二 · 房價跑得比所得快</span>
+      <h2>十二年房價漲 1.6 倍，所得一年只動 2.3%</h2>
+      <p>竹北住宅大樓總價中位數從 2012 年 966.5 萬元漲到 2024 年 2,500 萬元（<strong class="pink">+158.7%</strong>），權狀單價中位數 17.8 → 51.6 萬元/坪（+189.9%），2020 年後陡升。所得面只有 111、112 兩年里層資料，量級差很清楚，但一年差不代表趨勢。</p>
+    </div>
+    <div class="panel">
+      <div class="controls" role="group" aria-label="切換房價指標">
+        <span class="lbl">指標</span>
+        <button class="chip" data-metric="total" aria-pressed="true">總價中位數（萬元）</button>
+        <button class="chip" data-metric="unit" aria-pressed="false">權狀單價中位數（萬元/坪）</button>
+      </div>
+      <div class="year-layout">
+        <div class="chart-box">
+          <div id="yearChart"></div>
+          <p class="year-readout num" id="yearReadout"></p>
+          <p class="note">點圖上的圓點看該年件數與數值。2026 年為未完整資料（登記至 2026-09-10、成交日至 2026-08-20），以虛線表示。資料：內政部地政司實價登錄季檔 101S3–115S3 本地全量解析，新竹縣＋新竹市住宅大樓買賣去重 102,907 筆。</p>
+        </div>
+        <div>
+          <div class="side-stat">
+            <div class="big num">+2.3%</div>
+            <p>大新竹 370 個里所得中位數的平均，111→112 年 61.3 → 62.7 萬元。但有 <b>103 個里所得減少</b>，只有 36 個里增加 5 萬元以上。</p>
+          </div>
+          <div class="side-stat pink">
+            <div class="big num">198.5 → 191.3 萬</div>
+            <p>連高所得的中興里，所得中位數也從 111 年降到 112 年（−7.2 萬）。同期漲幅較大的里：隘口里 +17.1 萬、北興里 +11.7 萬、東興里 +10.3 萬。</p>
+          </div>
+          <p class="note">所得變化只有兩年里層資料，一年差不代表趨勢；這裡對照的是量級——房價十二年漲 1.6 倍，所得一年漲 2.3%，兩條線的速度完全不同。</p>
+        </div>
+      </div>
+      <details>
+        <summary>逐年數字表（竹北住宅大樓）</summary>
+        <div class="table-scroll"><table id="yearTable">
+          <thead><tr><th>年</th><th>件數</th><th>總價中位數（萬元）</th><th>單價中位數（萬元/坪）</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- 3 case + towns -->
+  <section id="case">
+    <div class="sec-head">
+      <span class="sec-tag">發現三 · 高所得也不輕鬆，低房價在別的鄉鎮</span>
+      <h2>中興里所得排大新竹第 8，買里內的房還是要 20.6 年</h2>
+      <p>高所得社區的房價跟著所得一起墊高。而放眼新竹縣市，竹北的房價水準是周邊鄉鎮的兩倍上下——負擔得起的價格，多半不在自己住的城市裡。</p>
+    </div>
+    <div class="two-col">
+      <div class="panel">
+        <h3 style="font-size:20px;font-weight:900">中興里個案</h3>
+        <p class="note" style="margin-top:6px">所得中位數 <b class="num">191.3 萬元</b>（大新竹第 8、竹北第 5），居住人口推估 12,669 人。</p>
+        <div class="case-bars">
+          <div class="case-row">
+            <div class="case-head"><span>用竹北整體中位數房價 2,500 萬</span><span class="yrs num" style="color:var(--teal)">13.1 年</span></div>
+            <div class="case-track"><div class="case-fill" style="width:63.6%;background:var(--teal)"></div></div>
+          </div>
+          <div class="case-row">
+            <div class="case-head"><span>用中興里內大樓總價中位數 3,940 萬</span><span class="yrs num" style="color:var(--orange-ink)">20.6 年</span></div>
+            <div class="case-track"><div class="case-fill" style="width:100%;background:var(--orange)"></div></div>
+          </div>
+        </div>
+        <p style="font-size:15px;color:var(--muted)">里內單價中位數 51.5 萬元/坪，與竹北整體 51.6 萬元/坪相近；總價高是因為坪數大。樣本 79 件（2024 年，界路門牌拆分結果）。結論：高所得里的房價總價也高，負擔沒有想像中輕。</p>
+      </div>
+      <div class="panel">
+        <h3 style="font-size:20px;font-weight:900">2024 年鄉鎮房價對照（住宅大樓）</h3>
+        <p class="note" style="margin-top:6px">竹北總價中位數是新竹市全市的 1.35 倍、湖口的 2.03 倍、新豐的 2.40 倍。縣市合計中位數 1,900 萬元（5,552 件）。</p>
+        <div class="town-rows" id="townRows"></div>
+        <p class="note" style="margin-top:14px">斜紋為樣本不足（芎林 5 件、關西 1 件），數字僅供參考。寶山、橫山、北埔、峨眉、尖石、五峰 2024 年無住宅大樓成交。實價登錄新竹市檔地址不含區名，無法拆東區／北區／香山區，以全市計。</p>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:22px">
+      <h3 style="font-size:20px;font-weight:900">高所得高度集中在園區周邊</h3>
+      <p style="color:var(--muted);font-size:15.5px;margin-top:8px">大新竹所得前 15 里，有 <strong class="pink">9 個在竹北、6 個在新竹市東區</strong>，全部圍繞科學園區與高鐵。最高的是東區關新里 347.6 萬元，對新竹市全市總價中位數 1,850 萬元約 5.3 年——但這是最高所得里對全市房價的上限對照，不代表新竹市一般水準；新竹市僅取得所得前段里資料，無法算代表值。</p>
+      <details>
+        <summary>大新竹所得前 15 里（112 年，萬元）</summary>
+        <div class="table-scroll"><table id="top15Table">
+          <thead><tr><th>名次</th><th>鄉鎮市區</th><th>里</th><th>所得中位數（萬元）</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- conclusion -->
+  <section id="conclusion">
+    <div class="verdict">
+      <h2>誰被房價甩在後面？</h2>
+      <p>崇義、白地、新港、尚義等里，所得中位數不到 51 萬元，面對竹北房價要半個世紀；大義里所得更低，年數只會更高。這些里多在竹北邊陲，離高鐵與科學園區的就業紅利最遠，卻要面對同一個城市的房價水準。竹北不是買不起——是只有少數里買得起。</p>
+      <div class="names">
+        <span>崇義里 <b class="num">53.9 年</b></span>
+        <span>白地里 <b class="num">50.6 年</b></span>
+        <span>新港里 <b class="num">50.3 年</b></span>
+        <span>尚義里 <b class="num">49.5 年</b></span>
+        <span>大義里 <b>未取得，高於 53.9 年</b></span>
+      </div>
+    </div>
+    <div class="sdg-cards">
+      <div class="sdg-card c10">
+        <span class="badge">10</span>
+        <h3>SDG 10 減少不平等</h3>
+        <p>同一城市內 5.23 倍的里所得差距、17 個里房價負擔超過 30 年，顯示園區經濟紅利的分配高度不均；所得成長（一年 +2.3%）遠落後房價漲幅（十二年 +158.7%），不平等在擴大。</p>
+      </div>
+      <div class="sdg-card c11">
+        <span class="badge">11</span>
+        <h3>SDG 11 永續城市與社區</h3>
+        <p>目標 11.1 要求人人可負擔適當住宅。竹北代表值年數 34.7 年、低所得里逾 50 年，代表在地居民被自己的城市房價排除；可負擔住宅與在地就業、交通可近性需要一起規劃，而不是只看全市平均所得。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- methods -->
+  <section class="methods" id="methods">
+    <div class="sec-head">
+      <span class="sec-tag">方法與但書</span>
+      <h2>數字怎麼算、不能怎麼讀</h2>
+    </div>
+    <div class="methods-grid">
+      <div class="panel">
+        <h3>方法與口徑</h3>
+        <ul>
+          <li><b>所得</b>：財政部財政資訊中心「綜合所得稅申報核定統計專冊」表165 村里別綜合所得中位數（112 年，萬元），經 City Atlas MCP 取得（資料日 2026-10-13）。竹北 31 里取得 30 里；缺的大義里以戶政司村里人口名單比對確認，排名第 31、低於 46.4 萬元，確切值未取得，不編數字。</li>
+          <li><b>房價</b>：內政部地政司實價登錄季檔 101S3–115S3（57 季）本地全量解析，新竹縣＋新竹市住宅大樓買賣去重 102,907 筆，全程本地運算。驗證：竹北 2024 年總價中位數 2,500 萬元、單價 51.6 萬元/坪，縣市合計 1,900 萬元，與先前分析一致。</li>
+          <li><b>約略年數</b>＝2024 年竹北住宅大樓總價中位數 2,500 萬元 ÷ 各里所得中位數。各里用同一個房價，反映所得差距面對同一房價的負擔差異，不是各里自己的房價；中興里個案另用里內總價中位數 3,940 萬元。</li>
+          <li><b>竹北代表值</b>：所得只有里層級、不能加總到鄉鎮，用 30 個里所得中位數的中位數（72.0 萬元）並明講算法。新竹市僅取得所得前段里資料，無法算代表值，只做上限對照。</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>但書（必讀）</h3>
+        <ul>
+          <li>所得是「綜合所得稅申報戶」中位數，不是家戶可支配所得；未申報、免稅戶不在內。</li>
+          <li>年數是約略指示值，不是內政部官方房價所得比（官方用家戶可支配所得中位數）。</li>
+          <li>所得為 112 年、房價為 2024 年成交，年份不完全對齊。</li>
+          <li>里所得是財政部村里別統計；居住人口是推估值。</li>
+          <li>房價只算住宅大樓，總價中位數含車位（實價登錄總價多含車位未拆分）。</li>
+          <li>實價登錄新竹市檔鄉鎮欄只有「新竹市」、地址不含區名，無法拆東區／北區／香山區房價，鄉鎮表以新竹市全市計。</li>
+          <li>所得變化只有 111、112 兩年里層資料，一年差不代表趨勢。</li>
+          <li>2026 年房價未完整（登記至 2026-09-10、成交日至 2026-08-20）。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:22px">
+      <h3 style="font-size:20px;font-weight:900;margin-bottom:12px">資料來源</h3>
+      <ul style="margin:0;padding-left:1.25em;color:var(--muted);font-size:14.5px">
+        <li style="margin-bottom:7px">財政部財政資訊中心「綜合所得稅申報核定統計專冊」表165 村里別綜合所得中位數（112 年），經 City Atlas MCP 取得，資料日 2026-10-13。</li>
+        <li style="margin-bottom:7px">內政部地政司實價登錄季檔 101S3–115S3（本地全量解析；政府資料開放授權條款第 1 版）。</li>
+        <li style="margin-bottom:7px">內政部戶政司村里人口 ODRP013（比對竹北 31 里名單，確認缺大義里）。</li>
+        <li>中興里里內房價：先前界路門牌拆分結果（2024 年大樓 79 件）。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">期末作業 · 所得與房價負擔：誰被房價甩在後面（SDG 10 減少不平等＋SDG 11 永續城市與社區）· 所得 112 年、房價 2024 年成交，年數為約略指示值，判讀請見方法與但書。</div>
+</footer>
+
+<script>
+var VILLAGES=[
+["東平里",1,3,242.9,19822,10.3],["隘口里",2,5,207.4,6428,12.1],["鹿場里",3,6,205.6,17069,12.2],
+["北興里",4,7,191.7,10213,13.0],["中興里",5,8,191.3,12669,13.1],["十興里",6,10,165.9,11446,15.1],
+["東興里",7,11,155.2,12604,16.1],["中崙里",8,12,152.9,9790,16.4],["斗崙里",9,13,141.0,10497,17.7],
+["興安里",10,18,119.5,4912,20.9],["竹北里",11,25,103.8,11609,24.1],["文化里",12,30,96.0,4256,26.0],
+["新國里",13,36,86.6,8237,28.9],["新崙里",14,42,81.6,8732,30.6],["北崙里",15,62,73.8,5139,33.9],
+["泰和里",16,69,70.3,7952,35.6],["竹義里",17,87,65.3,7476,38.3],["新社里",18,91,64.5,8806,38.8],
+["竹仁里",19,105,61.8,11450,40.5],["溪州里",20,118,60.7,3050,41.2],["聯興里",21,140,58.3,5229,42.9],
+["麻園里",22,143,58.0,2388,43.1],["大眉里",23,150,56.8,2170,44.0],["福德里",24,155,56.1,3524,44.6],
+["新庄里",25,157,55.9,1321,44.7],["東海里",26,173,54.8,4392,45.6],["尚義里",27,223,50.5,1846,49.5],
+["新港里",28,236,49.7,1384,50.3],["白地里",29,241,49.4,2506,50.6],["崇義里",30,303,46.4,2049,53.9]
+];
+var UNKNOWN={name:"大義里",rank:31};
+var YEARLY=[
+[2012,2202,966.5,17.8],[2013,4195,1178,19.2],[2014,3003,1110,20.2],[2015,2814,998,19.1],
+[2016,4203,1020,22.5],[2017,3903,1050,22.4],[2018,3793,1090,23.5],[2019,3911,1100,22.8],
+[2020,5859,1235,26.8],[2021,3775,1610,33.7],[2022,2215,2057,44.9],[2023,2417,2013,46.1],
+[2024,2212,2500,51.6],[2025,817,2350,48.8],[2026,575,2506,48.5]
+];
+var TOWNS=[
+["竹北市",2212,2500,51.6,false,true],["新竹市（全市）",1762,1850,43.1,false,false],
+["竹東鎮",741,1760,43.0,false,false],["芎林鄉",5,1680,37.7,true,false],
+["新埔鎮",203,1475,34.7,false,false],["湖口鄉",273,1230,33.7,false,false],
+["新豐鄉",355,1042,32.0,false,false],["關西鎮",1,860,23.0,true,false]
+];
+var TOP15=[
+[1,"新竹市東區","關新里",347.6],[2,"新竹市東區","龍山里",256.2],[3,"竹北市","東平里",242.9],
+[4,"新竹市東區","埔頂里",222.0],[5,"竹北市","隘口里",207.4],[6,"竹北市","鹿場里",205.6],
+[7,"竹北市","北興里",191.7],[8,"竹北市","中興里",191.3],[9,"新竹市東區","東勢里",185.2],
+[10,"竹北市","十興里",165.9],[11,"竹北市","東興里",155.2],[12,"竹北市","中崙里",152.9],
+[13,"竹北市","斗崙里",141.0],[14,"新竹市東區","東園里",140.2],[15,"新竹市東區","豐功里",133.4]
+];
+function fmt(n){return n.toLocaleString("zh-TW");}
+function groupOf(y){return y<20?"low":(y<=30?"mid":"high");}
+function groupLabel(g){return g==="low"?"<20 年":(g==="mid"?"20–30 年":">30 年");}
+
+/* ---- villages ---- */
+var state={filter:"all",desc:false,selected:"崇義里"};
+var rowsEl=document.getElementById("villageRows");
+var detailEl=document.getElementById("villageDetail");
+function renderVillages(){
+  var list=VILLAGES.filter(function(v){return state.filter==="all"||groupOf(v[5])===state.filter;});
+  list=list.slice().sort(function(a,b){return state.desc?b[5]-a[5]:a[5]-b[5];});
+  var html="";
+  list.forEach(function(v){
+    var g=groupOf(v[5]);
+    html+='<button class="v-item" data-name="'+v[0]+'" aria-pressed="'+(state.selected===v[0])+'" aria-label="'+v[0]+'，約 '+v[5]+' 年，所得中位數 '+v[3]+' 萬元">'
+      +'<span class="name">'+v[0]+'</span>'
+      +'<span class="track"><span class="fill g-'+g+'" style="display:block;width:'+(v[5]/53.9*100).toFixed(1)+'%"></span></span>'
+      +'<span class="val num">'+v[5].toFixed(1)+' 年<small>所得 '+v[3].toFixed(1)+' 萬</small></span></button>';
+  });
+  if(state.filter==="all"){
+    html+='<button class="v-item" data-name="大義里" aria-pressed="'+(state.selected==="大義里")+'" aria-label="大義里，所得未取得">'
+      +'<span class="name">大義里</span>'
+      +'<span class="track"><span class="fill g-unknown" style="display:block"></span></span>'
+      +'<span class="val">未取得<small>低於 46.4 萬</small></span></button>';
+  }
+  rowsEl.innerHTML=html;
+  Array.prototype.forEach.call(rowsEl.querySelectorAll(".v-item"),function(btn){
+    btn.addEventListener("click",function(){state.selected=btn.getAttribute("data-name");renderVillages();renderDetail();});
+  });
+}
+function renderDetail(){
+  if(state.selected==="大義里"){
+    detailEl.innerHTML='<p class="d-tag">竹北第 31 名 · 資料缺口</p><h3>大義里</h3>'
+      +'<p class="d-years" style="color:var(--muted)">未取得</p>'
+      +'<dl><dt>所得中位數</dt><dd>低於 46.4 萬元</dd><dt>約略年數</dt><dd>高於 53.9 年</dd></dl>'
+      +'<p class="d-note">竹北 31 里中唯一未取得所得的里（以戶政司村里人口名單比對確認）。排名在崇義里之後，年數只會更高——這裡不編數字，缺口本身就是結論的一部分：實際差距比 5.23 倍更大。</p>';
+    return;
+  }
+  var v=null;
+  VILLAGES.forEach(function(x){if(x[0]===state.selected)v=x;});
+  if(!v)return;
+  var g=groupOf(v[5]);
+  var color=g==="low"?"var(--teal)":(g==="mid"?"var(--orange-ink)":"var(--pink)");
+  var extra="";
+  if(v[0]==="中興里")extra="用里內大樓總價中位數 3,940 萬元算，年數是 20.6 年（見下方個案）。";
+  else if(v[0]==="東平里")extra="竹北所得最高的里，仍要 10 年以上所得才買得起中位數大樓。";
+  else if(g==="high")extra="屬於過半的「超過 30 年」群體：面對同一個城市的房價，負擔是東平里的數倍。";
+  else if(g==="low")extra="屬於少數低於 20 年的里——竹北的高所得集中在這一小群里。";
+  else extra="介於兩群之間：不算園區核心圈，也還沒被甩到 30 年以外。";
+  detailEl.innerHTML='<p class="d-tag">竹北第 '+v[1]+' 名 · '+groupLabel(g)+'組</p><h3>'+v[0]+'</h3>'
+    +'<p class="d-years num" style="color:'+color+'">'+v[5].toFixed(1)+'<small> 年</small></p>'
+    +'<dl>'
+    +'<dt>所得中位數</dt><dd class="num">'+v[3].toFixed(1)+' 萬元</dd>'
+    +'<dt>大新竹排名</dt><dd class="num">第 '+v[2]+' / 372 里</dd>'
+    +'<dt>居住人口（推估）</dt><dd class="num">'+fmt(v[4])+' 人</dd>'
+    +'<dt>計算</dt><dd class="num">2,500 ÷ '+v[3].toFixed(1)+'</dd>'
+    +'</dl><p class="d-note">'+extra+'</p>';
+}
+Array.prototype.forEach.call(document.querySelectorAll("[data-filter]"),function(btn){
+  btn.addEventListener("click",function(){
+    state.filter=btn.getAttribute("data-filter");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-filter]"),function(b){
+      b.setAttribute("aria-pressed",b===btn?"true":"false");
+    });
+    renderVillages();
+  });
+});
+var sortBtn=document.getElementById("sortBtn");
+sortBtn.addEventListener("click",function(){
+  state.desc=!state.desc;
+  sortBtn.textContent=state.desc?"年數：高 → 低":"年數：低 → 高";
+  sortBtn.setAttribute("aria-pressed",state.desc?"true":"false");
+  renderVillages();
+});
+renderVillages(); renderDetail();
+
+/* ---- calculator ---- */
+var range=document.getElementById("incomeRange");
+function renderCalc(){
+  var inc=parseInt(range.value,10);
+  var years=2500/inc;
+  document.getElementById("calcIncome").textContent="所得中位數 "+inc+" 萬元"+(inc===72?"（竹北代表值）":"");
+  document.getElementById("calcYears").textContent=years.toFixed(1);
+  var below=VILLAGES.filter(function(v){return v[3]<=inc;}).length;
+  var above=30-below;
+  document.getElementById("calcCmp").textContent="竹北 30 個有資料的里中，"+below+" 個里的所得中位數不高於這個數字，"+above+" 個里比它高。";
+}
+range.addEventListener("input",renderCalc);
+renderCalc();
+
+/* ---- yearly chart ---- */
+var metric="total", selYear=2024;
+function renderYearChart(){
+  var W=720,H=340,padL=58,padR=18,padT=26,padB=38;
+  var vals=YEARLY.map(function(d){return metric==="total"?d[2]:d[3];});
+  var maxV=Math.max.apply(null,vals)*1.12;
+  function X(i){return padL+(W-padL-padR)*i/(YEARLY.length-1);}
+  function Y(v){return padT+(H-padT-padB)*(1-v/maxV);}
+  var ticks=4,svg="";
+  for(var t=0;t<=ticks;t++){
+    var tv=maxV*t/ticks,ty=Y(tv);
+    svg+='<line class="grid-line" x1="'+padL+'" y1="'+ty+'" x2="'+(W-padR)+'" y2="'+ty+'"/>';
+    svg+='<text class="axis-txt" x="'+(padL-8)+'" y="'+(ty+4)+'" text-anchor="end">'+(metric==="total"?fmt(Math.round(tv)):tv.toFixed(0))+'</text>';
+  }
+  var pts=YEARLY.map(function(d,i){return [X(i),Y(vals[i])];});
+  var solid=pts.slice(0,14),dash=pts.slice(13);
+  function path(p){return p.map(function(q,i){return (i===0?"M":"L")+q[0].toFixed(1)+","+q[1].toFixed(1);}).join(" ");}
+  svg+='<path class="area-path" d="'+path(pts)+" L"+pts[pts.length-1][0]+","+(H-padB)+" L"+pts[0][0]+","+(H-padB)+' Z"/>';
+  svg+='<path class="line-path" d="'+path(solid)+'"/>';
+  svg+='<path class="line-dash" d="'+path(dash)+'"/>';
+  YEARLY.forEach(function(d,i){
+    if(d[0]%2===0||d[0]===2025){
+      svg+='<text class="axis-txt" x="'+X(i)+'" y="'+(H-padB+20)+'" text-anchor="middle">'+d[0]+(d[0]===2026?"*":"")+'</text>';
+    }
+  });
+  var i2024=12,i2012=0;
+  svg+='<text class="anno" x="'+(X(i2012)+2)+'" y="'+(Y(vals[i2012])-12)+'">'+(metric==="total"?"966.5 萬":"17.8 萬/坪")+'</text>';
+  svg+='<text class="anno" x="'+(X(i2024)-6)+'" y="'+(Y(vals[i2024])-14)+'" text-anchor="end">2024：'+(metric==="total"?"2,500 萬":"51.6 萬/坪")+'</text>';
+  YEARLY.forEach(function(d,i){
+    svg+='<circle class="pt'+(d[0]===selYear?" sel":"")+'" data-year="'+d[0]+'" cx="'+X(i)+'" cy="'+Y(vals[i])+'" r="6"><title>'+d[0]+' 年</title></circle>';
+  });
+  document.getElementById("yearChart").innerHTML=
+    '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="竹北住宅大樓'+(metric==="total"?"總價中位數":"權狀單價中位數")+'逐年走勢圖，2012 到 2026 年">'+svg+'</svg>';
+  Array.prototype.forEach.call(document.querySelectorAll("#yearChart .pt"),function(c){
+    c.addEventListener("click",function(){selYear=parseInt(c.getAttribute("data-year"),10);renderYearChart();});
+  });
+  var d=null;YEARLY.forEach(function(x){if(x[0]===selYear)d=x;});
+  document.getElementById("yearReadout").innerHTML=
+    '<span><b>'+d[0]+' 年</b>'+(d[0]===2026?"（未完整）":"")+'</span>'
+    +'<span>成交 <b>'+fmt(d[1])+'</b> 件</span>'
+    +'<span>總價中位數 <b>'+fmt(d[2])+'</b> 萬元</span>'
+    +'<span>單價中位數 <b>'+d[3].toFixed(1)+'</b> 萬元/坪</span>';
+}
+Array.prototype.forEach.call(document.querySelectorAll("[data-metric]"),function(btn){
+  btn.addEventListener("click",function(){
+    metric=btn.getAttribute("data-metric");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-metric]"),function(b){
+      b.setAttribute("aria-pressed",b===btn?"true":"false");
+    });
+    renderYearChart();
+  });
+});
+renderYearChart();
+
+/* ---- tables & towns ---- */
+document.querySelector("#yearTable tbody").innerHTML=YEARLY.map(function(d){
+  return "<tr><td>"+d[0]+(d[0]===2026?"（未完整）":"")+"</td><td class='num'>"+fmt(d[1])+"</td><td class='num'>"+fmt(d[2])+"</td><td class='num'>"+d[3].toFixed(1)+"</td></tr>";
+}).join("");
+document.querySelector("#top15Table tbody").innerHTML=TOP15.map(function(d){
+  return "<tr><td class='num'>"+d[0]+"</td><td style='text-align:left'>"+d[1]+"</td><td style='text-align:left'>"+d[2]+"</td><td class='num'>"+d[3].toFixed(1)+"</td></tr>";
+}).join("");
+document.getElementById("townRows").innerHTML=TOWNS.map(function(t){
+  var cls=t[5]?"hero-town":(t[4]?"thin":"");
+  return '<div class="town-row"><span class="tname">'+t[0]+'<small>'+fmt(t[1])+' 件'+(t[4]?" · 樣本不足":"")+'</small></span>'
+    +'<span class="town-track"><span class="town-fill '+cls+'" style="display:block;width:'+(t[2]/2500*100).toFixed(1)+'%"></span></span>'
+    +'<span class="tval num">'+fmt(t[2])+' 萬<small>'+t[3].toFixed(1)+' 萬/坪</small></span></div>';
+}).join("");
+</script>
+</body>
+</html>
